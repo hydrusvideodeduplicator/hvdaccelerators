@@ -279,7 +279,7 @@ PYBIND11_MODULE(vpdq, m)
         .def_static("from_bytes", [](const py::bytes& b) { return facebook::vpdq::hashing::VpdqHash::from_bytes(b); })
         .def_property(
             "bytes", [](const facebook::vpdq::hashing::VpdqHash& s) -> py::bytes { return py::bytes(s.pdqHashes); },
-            [](facebook::vpdq::hashing::VpdqHash& s, py::bytes b) { s.pdqHashes = b.cast<std::string>(); })
+            [](facebook::vpdq::hashing::VpdqHash& s, py::bytes b) { s = facebook::vpdq::hashing::VpdqHash::from_bytes(b); })
         .def_static("from_string", &facebook::vpdq::hashing::VpdqHash::from_string)
         .def("empty", &facebook::vpdq::hashing::VpdqHash::empty)
         .def_readonly_static("bytesPerPdqHash", &facebook::vpdq::hashing::VpdqHash::bytesPerPdqHash);

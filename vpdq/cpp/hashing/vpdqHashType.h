@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -65,7 +66,13 @@ struct VpdqHash {
   static constexpr std::uint32_t bytesPerPdqHash = 32;
 
   /// @brief Create a VpdqHash from the raw pdq hashes.
+  ///
+  /// @throws std::invalid_argument if the length isn't a multiple of the PDQ
+  /// hash size. Empty hashes are allowed.
   static VpdqHash from_bytes(std::string pdqHashesBytes) {
+    if ((pdqHashesBytes.size() % bytesPerPdqHash) != 0) {
+      throw std::invalid_argument("Hash bytes are incorrect length.");
+    }
     VpdqHash res{};
     res.pdqHashes = std::move(pdqHashesBytes);
     return res;

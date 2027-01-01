@@ -127,6 +127,23 @@ class TestPdq(unittest.TestCase):
         raw = binascii.unhexlify(PDQ_HASH)
         self.assertEqual(vpdq.VpdqHash.from_bytes(raw).pdqHashes, raw)
 
+    def test_bytes_length(self):
+        raw = binascii.unhexlify(PDQ_HASH)
+        for good in (b"", raw, raw * 2):
+            self.assertEqual(vpdq.VpdqHash.from_bytes(good).bytes, good)
+
+        vpdq_hash = vpdq.VpdqHash.from_bytes(raw)
+        for bad in (b"a", raw[:-1], raw + b"a"):
+            with self.assertRaises(ValueError):
+                vpdq.VpdqHash.from_bytes(bad)
+            with self.assertRaises(ValueError):
+                vpdq_hash.bytes = bad
+        # A failed assignment must not change the hash.
+        self.assertEqual(vpdq_hash.bytes, raw)
+
+        vpdq_hash.bytes = raw * 2
+        self.assertEqual(vpdq_hash.bytes, raw * 2)
+
 
 if __name__ == "__main__":
     unittest.main(module="test_pdq")
