@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    # Run tests monthly
+    - cron: "47 6 1 * *"
 
 permissions:
   contents: read

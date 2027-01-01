@@ -50,8 +50,9 @@ jobs:
       - name: Build wheels on ${{ matrix.os }} using cibuildwheel
         uses: pypa/cibuildwheel@v4.4.0
         env:
-          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
-          CIBW_SKIP: "*-musllinux_*"
+          # Every stable Python version that requires-python allows is built by default, so new versions are added by
+          # updating cibuildwheel. Free-threaded builds (cp3??t) are skipped.
+          CIBW_SKIP: "*-musllinux_* cp3??t-*"
           CIBW_ARCHS: auto64
 
       - name: Upload ${{ matrix.os }} wheels
