@@ -118,6 +118,11 @@ class TestPdq(unittest.TestCase):
             self.assertFalse(vpdq_hash == other)
             self.assertTrue(vpdq_hash != other)
 
+    def test_pdqHashes(self):
+        # These are raw bytes, which usually aren't valid UTF-8.
+        raw = binascii.unhexlify(PDQ_HASH)
+        self.assertEqual(vpdq.VpdqHash.from_bytes(raw).pdqHashes, raw)
+
 
 if __name__ == "__main__":
     unittest.main(module="test_pdq")

@@ -269,7 +269,7 @@ PYBIND11_MODULE(vpdq, m)
         .def("__repr__", &vpdqFeature::to_string);
 
     vpdqHash.def(py::init<>())
-        .def_readonly("pdqHashes", &facebook::vpdq::hashing::VpdqHash::pdqHashes)
+        .def_property_readonly("pdqHashes", [](const facebook::vpdq::hashing::VpdqHash& s) -> py::bytes { return py::bytes(s.pdqHashes); })
         .def("__str__", &facebook::vpdq::hashing::VpdqHash::to_string)
         .def("__repr__", &facebook::vpdq::hashing::VpdqHash::to_string)
         .def("__len__", &facebook::vpdq::hashing::VpdqHash::getHashCount)

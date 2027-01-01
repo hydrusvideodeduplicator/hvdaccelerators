@@ -29,7 +29,7 @@ class VpdqHash:
     def empty(self) -> bool:
         ...
     @property
-    def pdqHashes(self) -> str:
+    def pdqHashes(self) -> bytes:
         ...
 class PdqHash256:
     HASH256_HEX_NUM_NYBBLES: typing.ClassVar[int] = 64
