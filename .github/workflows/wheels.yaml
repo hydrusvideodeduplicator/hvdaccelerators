@@ -25,6 +25,7 @@ jobs:
       - name: Build sdist
         run: uv run hatch build --clean --target sdist dist
       - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
         with:
           name: dist-sdist
           path: dist/*.tar.gz
@@ -56,6 +57,7 @@ jobs:
           CIBW_ARCHS: auto64
 
       - name: Upload ${{ matrix.os }} wheels
+        if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]'
         uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.os }}
