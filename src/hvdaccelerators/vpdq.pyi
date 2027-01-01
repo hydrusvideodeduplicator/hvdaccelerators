@@ -9,7 +9,7 @@ class VpdqHash:
     bytesPerPdqHash: typing.ClassVar[int] = 32
     bytes: bytes
     @staticmethod
-    def from_bytes(arg0: str) -> VpdqHash:
+    def from_bytes(arg0: bytes) -> VpdqHash:
         ...
     @staticmethod
     def from_string(arg0: str) -> VpdqHash:

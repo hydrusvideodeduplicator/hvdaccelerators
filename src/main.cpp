@@ -275,7 +275,8 @@ PYBIND11_MODULE(vpdq, m)
         .def("__len__", &facebook::vpdq::hashing::VpdqHash::getHashCount)
         .def("__eq__", &facebook::vpdq::hashing::VpdqHash::operator==, py::is_operator())
         .def("__ne__", &facebook::vpdq::hashing::VpdqHash::operator!=, py::is_operator())
-        .def_static("from_bytes", &facebook::vpdq::hashing::VpdqHash::from_bytes)
+        // Take py::bytes instead of std::string so that the type hint is bytes instead of str.
+        .def_static("from_bytes", [](const py::bytes& b) { return facebook::vpdq::hashing::VpdqHash::from_bytes(b); })
         .def_property(
             "bytes", [](const facebook::vpdq::hashing::VpdqHash& s) -> py::bytes { return py::bytes(s.pdqHashes); },
             [](facebook::vpdq::hashing::VpdqHash& s, py::bytes b) { s.pdqHashes = b.cast<std::string>(); })

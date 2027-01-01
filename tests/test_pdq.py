@@ -99,6 +99,10 @@ class TestPdq(unittest.TestCase):
         vpdqHash = vpdq.VpdqHash.from_bytes(binascii.unhexlify(vpdqHexString))
         self.assertEqual(str(vpdqHash), vpdqHexString)
 
+        # Hex strings must use from_string instead.
+        with self.assertRaises(TypeError):
+            vpdq.VpdqHash.from_bytes(vpdqHexString)
+
     def test_static_methods_on_instance(self):
         # Static methods must be callable on an instance, not just on the class.
         raw = binascii.unhexlify(PDQ_HASH)
