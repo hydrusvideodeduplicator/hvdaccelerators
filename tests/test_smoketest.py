@@ -13,6 +13,13 @@ log.setLevel(logging.WARNING)
 logging.basicConfig()
 
 
+def load_test_image() -> Image.Image:
+    with Image.open(Path(__file__).parent / "test.png") as im:
+        im = im.convert("RGB")
+    im.thumbnail((512, 512))
+    return im
+
+
 class TestSmokeTest(unittest.TestCase):
     def setUp(self):
         pass
@@ -25,23 +32,20 @@ class TestSmokeTest(unittest.TestCase):
         self.assertEqual(result, 63)
 
     def test_hashing(self):
-        with open(Path(__file__).parent / "test.png", "rb") as f:
-            data = f.read()
-            im = Image.open(BytesIO(data))
-            im.thumbnail((512, 512))
-            im.convert("RGB")
-            result = vpdq.hash_frame(im.tobytes(), im.width, im.height)
-            (pdq_hash, quality) = result
-            pdq_hash = str(pdq_hash, encoding="utf-8")
-            self.assertEqual(quality, 100)
+        im = load_test_image()
+        # A non-square image is needed to catch the width and height being mixed up.
+        self.assertNotEqual(im.width, im.height)
 
-            # TODO: Why is this different than what vpdq produces?
-            # self.assertEqual(len(pdq_hash), 64)
-            # self.assertEqual(
-            #    pdq_hash,
-            #    "c495c53700955a3d86c257c2cddbd3ea5be02547e697a5ead2951a9702b5861f",
-            # )
-            # print(result)
+        pdq_hash, quality = vpdq.hash_frame(im.tobytes(), im.width, im.height)
+        pdq_hash = str(pdq_hash, encoding="utf-8")
+        self.assertEqual(quality, 100)
+        self.assertEqual(len(pdq_hash), 64)
+
+        # Hashing a single frame must give the same hash as a video with only that frame.
+        hasher = vpdq.VideoHasher(60, im.width, im.height, 1)
+        hasher.hash_frame(im.tobytes())
+        # The PDQ hex string is in the reverse byte order of the raw VPDQ bytes.
+        self.assertEqual(bytes.fromhex(pdq_hash)[::-1], hasher.finish().bytes)
 
     @unittest.skip("VpdqHash iteration isn't supported anymore")
     def test_hasher(self):

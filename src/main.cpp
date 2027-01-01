@@ -26,7 +26,7 @@ int hamming_distance(std::string const& a, std::string const& b)
 
 std::tuple<py::bytes, int> hash_frame(py::bytes& img, std::size_t width, std::size_t height)
 {
-    auto hasher = facebook::vpdq::hashing::FrameBufferHasherFactory::createFrameHasher(width, height);
+    auto hasher = facebook::vpdq::hashing::FrameBufferHasherFactory::createFrameHasher(height, width);
     facebook::pdq::hashing::Hash256 result{};
     std::string img_str{ img };
     int quality{};
