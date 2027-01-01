@@ -107,6 +107,17 @@ class TestPdq(unittest.TestCase):
         self.assertEqual(str(vpdq.PdqHash256().fromHexString(PDQ_HASH)), PDQ_HASH)
         self.assertEqual(str(vpdq.vpdqFeature().from_str(PDQ_HASH)), PDQ_HASH)
 
+    def test_equality(self):
+        vpdq_hash = vpdq.VpdqHash.from_string(PDQ_HASH)
+        self.assertTrue(vpdq_hash == vpdq.VpdqHash.from_string(PDQ_HASH))
+        self.assertFalse(vpdq_hash != vpdq.VpdqHash.from_string(PDQ_HASH))
+        self.assertTrue(vpdq_hash != vpdq.VpdqHash())
+
+        # Comparing to other types must not raise an exception.
+        for other in (None, PDQ_HASH, 1):
+            self.assertFalse(vpdq_hash == other)
+            self.assertTrue(vpdq_hash != other)
+
 
 if __name__ == "__main__":
     unittest.main(module="test_pdq")
