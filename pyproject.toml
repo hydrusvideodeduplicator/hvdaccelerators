@@ -10,7 +10,8 @@ name = "hvdaccelerators"
 version = "0.4.3" # Make sure to update src/hvdaccelerators/__about__.py as well!
 readme = "README.md"
 requires-python = ">=3.10"
-license = "MIT"
+license = "MIT AND BSD-2-Clause" # The code from Meta is BSD-2-Clause.
+license-files = ["LICENSE", "pdq/LICENSE.txt", "vpdq/LICENSE.txt"]
 keywords = []
 authors = [
   { name = "hydrusvideodeduplicator", email = "hydrusvideodeduplicator@gmail.com" },
