@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import random
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -46,6 +47,29 @@ class TestSmokeTest(unittest.TestCase):
         hasher.hash_frame(im.tobytes())
         # The PDQ hex string is in the reverse byte order of the raw VPDQ bytes.
         self.assertEqual(bytes.fromhex(pdq_hash)[::-1], hasher.finish().bytes)
+
+    def test_invalid_dimensions(self):
+        for width, height in [(0, 0), (4, 64), (64, 4), (2**31, 2**31)]:
+            with self.subTest(width=width, height=height):
+                with self.assertRaises(ValueError):
+                    vpdq.hash_frame(bytes(64 * 64 * 3), width, height)
+                for thread_count in (1, 2):
+                    with self.assertRaises(ValueError):
+                        vpdq.VideoHasher(60, width, height, thread_count)
+
+    def test_frame_buffer_size(self):
+        width, height = 64, 32
+        frame = random.Random(0).randbytes(width * height * 3)
+
+        for bad_frame in (b"", frame[:-1]):
+            with self.assertRaises(ValueError):
+                vpdq.hash_frame(bad_frame, width, height)
+            for thread_count in (1, 2):
+                with self.assertRaises(ValueError):
+                    vpdq.VideoHasher(60, width, height, thread_count).hash_frame(bad_frame)
+
+        # Padding at the end is allowed and ignored.
+        self.assertEqual(vpdq.hash_frame(frame + b"pad", width, height), vpdq.hash_frame(frame, width, height))
 
     @unittest.skip("VpdqHash iteration isn't supported anymore")
     def test_hasher(self):

@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -24,8 +25,44 @@ int hamming_distance(std::string const& a, std::string const& b)
     return facebook::pdq::hashing::hammingDistanceStrings(a, b);
 }
 
+/// @brief Get the minimum size in bytes of an RGB24 frame buffer.
+///
+/// @throws py::value_error if frames with these dimensions can't be hashed.
+static std::size_t get_frame_size(std::size_t width, std::size_t height)
+{
+    // PDQ can't hash frames smaller than this. Keep in sync with MIN_HASHABLE_DIM in bufferhasher.cpp.
+    constexpr std::size_t min_dimension   = 5;
+    constexpr std::size_t bytes_per_pixel = 3;
+    // The hasher uses int for sizes and offsets.
+    constexpr std::size_t max_pixels = std::numeric_limits<int>::max() / bytes_per_pixel;
+
+    if (width < min_dimension || height < min_dimension) {
+        throw py::value_error("Frame width and height must be at least " + std::to_string(min_dimension) + " pixels.");
+    }
+    if (width > max_pixels / height) {
+        throw py::value_error("Frame dimensions are too large.");
+    }
+    return width * height * bytes_per_pixel;
+}
+
+/// @brief Check that a frame buffer is large enough to be hashed.
+///
+/// Larger buffers are allowed because video decoders may add padding to the end.
+///
+/// @throws py::value_error if the buffer is too small.
+static void check_frame_buffer(py::bytes const& img, std::size_t frame_size)
+{
+    auto const size = std::string_view{ img }.size();
+    if (size < frame_size) {
+        throw py::value_error("Frame buffer is too small. Expected at least " + std::to_string(frame_size) +
+                              " bytes of RGB24 pixels, got " + std::to_string(size) + ".");
+    }
+}
+
 std::tuple<py::bytes, int> hash_frame(py::bytes& img, std::size_t width, std::size_t height)
 {
+    check_frame_buffer(img, get_frame_size(width, height));
+
     auto hasher = facebook::vpdq::hashing::FrameBufferHasherFactory::createFrameHasher(height, width);
     facebook::pdq::hashing::Hash256 result{};
     std::string img_str{ img };
@@ -113,12 +150,16 @@ public:
     }
 
     VideoHasher(float framerate, std::uint32_t width, std::uint32_t height, int thread_count)
-        : m_hasher{ fix_negative_thread_count(thread_count), VideoMetadata{ framerate, width, height } }
+        : m_frame_size{ get_frame_size(width, height) },
+          m_hasher{ fix_negative_thread_count(thread_count), VideoMetadata{ framerate, width, height } }
     {
     }
 
     void hash_frame(py::bytes& img)
     {
+        // This must be checked here because an exception in a hashing thread would terminate the process.
+        check_frame_buffer(img, m_frame_size);
+
         auto make_frame = [this, &img]() {
             StringVideoFrame frame{ img, m_frame_num };
             ++m_frame_num;
@@ -136,6 +177,7 @@ public:
     VideoHasher() = delete;
 
 private:
+    std::size_t m_frame_size;
     VpdqHasher<StringVideoFrame> m_hasher;
     std::uint64_t m_frame_num{ 0U };
 };
