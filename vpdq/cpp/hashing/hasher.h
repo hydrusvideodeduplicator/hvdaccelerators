@@ -265,6 +265,16 @@ template <typename TFrame>
 VpdqHash VpdqHasher<TFrame>::finish() {
   this->stop_hashing();
 
+  // Sort out of order frames by frame number. This must be done before
+  // filtering duplicates so that the first occurrence is always the one kept.
+  // Otherwise, the result depends on the order the threads finished in.
+  std::sort(
+      std::begin(m_result),
+      std::end(m_result),
+      [](const vpdqFeature& a, const vpdqFeature& b) {
+        return a.frameNumber < b.frameNumber;
+      });
+
   // Filter features with the same exact hash.
   for (std::size_t i = 0; i < m_result.size(); ++i) {
     for (std::size_t j = i + 1; j < m_result.size(); ++j) {
@@ -274,14 +284,6 @@ VpdqHash VpdqHasher<TFrame>::finish() {
       }
     }
   }
-
-  // Sort out of order frames by frame number
-  std::sort(
-      std::begin(m_result),
-      std::end(m_result),
-      [](const vpdqFeature& a, const vpdqFeature& b) {
-        return a.frameNumber < b.frameNumber;
-      });
 
   // Store the raw bytes of the PDQ hashes into the vpdqHash.
   VpdqHash vpdqHash{};

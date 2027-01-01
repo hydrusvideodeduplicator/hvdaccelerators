@@ -3,7 +3,6 @@ from __future__ import annotations
 import logging
 import random
 import unittest
-from io import BytesIO
 from pathlib import Path
 
 from hvdaccelerators import vpdq
@@ -71,29 +70,24 @@ class TestSmokeTest(unittest.TestCase):
         # Padding at the end is allowed and ignored.
         self.assertEqual(vpdq.hash_frame(frame + b"pad", width, height), vpdq.hash_frame(frame, width, height))
 
-    @unittest.skip("VpdqHash iteration isn't supported anymore")
-    def test_hasher(self):
-        # Run multiple times to try and catch any concurrency issues.
-        for _ in range(10):
-            with open(Path(__file__).parent / "test.png", "rb") as f:
-                data = f.read()
-                im = Image.open(BytesIO(data))
-                im.thumbnail((512, 512))
-                im.convert("RGB")
+    def test_hasher_is_deterministic(self):
+        width, height = 64, 64
+        rng = random.Random(0)
+        unique_frames = [rng.randbytes(width * height * 3) for _ in range(6)]
+        # Repeat frames in a random order, simulating a video with duplicate frames.
+        video = [rng.choice(unique_frames) for _ in range(60)]
 
-                log.error("Start")
-                thread_count = 0  # auto
-                hasher = vpdq.VideoHasher(60, im.width, im.height, thread_count)
-                # Hash a bunch of frames, simulating a video.
-                for _ in range(100):
-                    hasher.hash_frame(im.tobytes())
-                log.error("Done")
-                result = hasher.finish()
-                for frame in result:
-                    self.assertEqual(
-                        frame.get_hash(),
-                        "c495c53700955a3d86c257c2cddbd3ea5be02547e697a5ead2951a9702b5861f",
-                    )
+        def hash_video(thread_count: int) -> bytes:
+            hasher = vpdq.VideoHasher(60, width, height, thread_count)
+            for frame in video:
+                hasher.hash_frame(frame)
+            return hasher.finish().bytes
+
+        expected = hash_video(1)
+        self.assertEqual(len(expected), len(unique_frames) * vpdq.VpdqHash.bytesPerPdqHash)
+        # Run multiple times to try and catch any concurrency issues.
+        for _ in range(100):
+            self.assertEqual(hash_video(4), expected)
 
 
 if __name__ == "__main__":
