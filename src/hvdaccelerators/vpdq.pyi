@@ -2,8 +2,9 @@
 hvdaccelerators contains C++ implementations of Hydrus Video Deduplicator algorithms to improve performance.
 """
 from __future__ import annotations
+import collections.abc
 import typing
-__all__: list[str] = ['PdqHash256', 'VideoHasher', 'VpdqHash', 'hammingDistanceStrings', 'hamming_distance', 'hash_frame', 'matchHash', 'matchHashBytes', 'vpdqFeature']
+__all__: list[str] = ['PdqHash256', 'VideoHasher', 'VpdqHash', 'VpdqSearcher', 'hammingDistanceStrings', 'hamming_distance', 'hash_frame', 'matchHash', 'matchHashBytes', 'vpdqFeature']
 class VpdqHash:
     __hash__: typing.ClassVar[None]  # type: ignore[assignment]
     bytesPerPdqHash: typing.ClassVar[int] = 32
@@ -74,6 +75,18 @@ class vpdqFeature:
     @property
     def pdqHash(self) -> PdqHash256:
         ...
+class VpdqSearcher:
+    """
+    Searches a collection of VPDQ hashes for the hashes similar to another VPDQ hash.
+    """
+    def __init__(self, hashes: collections.abc.Sequence[bytes]) -> None:
+        ...
+    def __len__(self) -> int:
+        ...
+    def search(self, hash: bytes, distance_tolerance: typing.SupportsInt | typing.SupportsIndex, min_similarity: typing.SupportsInt | typing.SupportsIndex) -> list[tuple[int, int]]:
+        """
+        Get the index and similarity of every hash with at least the min provided similarity
+        """
 def hammingDistanceStrings(arg0: str, arg1: str) -> int:
     """
     Calculate the hamming distance between two PDQ hashes.

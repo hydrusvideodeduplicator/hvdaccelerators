@@ -6,6 +6,8 @@
 #include <vpdq/cpp/hashing/hasher.h>
 #include <vpdq/cpp/hashing/vpdqHashType.h>
 
+#include "search.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -251,7 +253,7 @@ PYBIND11_MODULE(vpdq, m)
     // If this is removed there will be a warning about it.
     // See https://pybind11.readthedocs.io/en/latest/advanced/misc.html#avoiding-cpp-types-in-docstrings
     auto vpdqHash = py::class_<facebook::vpdq::hashing::VpdqHash>(m, "VpdqHash");
-    auto pdqHash = py::class_<facebook::pdq::hashing::Hash256>(m, "PdqHash256");
+    auto pdqHash  = py::class_<facebook::pdq::hashing::Hash256>(m, "PdqHash256");
 
     py::class_<VideoHasher>(m, "VideoHasher")
         .def(py::init<float, std::uint32_t, std::uint32_t>())
@@ -284,14 +286,34 @@ PYBIND11_MODULE(vpdq, m)
         .def("empty", &facebook::vpdq::hashing::VpdqHash::empty)
         .def_readonly_static("bytesPerPdqHash", &facebook::vpdq::hashing::VpdqHash::bytesPerPdqHash);
 
-    pdqHash
-        .def(py::init<>())
+    pdqHash.def(py::init<>())
         .def_static("fromHexString", &facebook::pdq::hashing::Hash256::fromHexString)
         .def("toHexString", &facebook::pdq::hashing::Hash256::toHexString)
         .def("hammingDistanceLE", &facebook::pdq::hashing::Hash256::hammingDistanceLE)
         .def("__str__", &facebook::pdq::hashing::Hash256::toHexString)
         .def("__repr__", &facebook::pdq::hashing::Hash256::toHexString)
         .def_readonly_static("HASH256_HEX_NUM_NYBBLES", &facebook::pdq::hashing::Hash256::HASH256_HEX_NUM_NYBBLES);
+
+    py::class_<hvdaccelerators::VpdqSearcher>(m, "VpdqSearcher",
+                                              "Searches a collection of VPDQ hashes for the hashes similar to another VPDQ hash.")
+        .def(py::init([](std::vector<py::bytes> const& hashes) {
+                 hvdaccelerators::VpdqSearcher searcher;
+                 for (auto const& hash : hashes) {
+                     searcher.add(std::string_view{ hash });
+                 }
+                 return searcher;
+             }),
+             py::arg("hashes"))
+        .def("__len__", &hvdaccelerators::VpdqSearcher::size)
+        .def(
+            "search",
+            [](hvdaccelerators::VpdqSearcher const& searcher, py::bytes const& hash, int distance_tolerance, int min_similarity) {
+                std::string_view const hash_view{ hash };
+                py::gil_scoped_release release;
+                return searcher.search(hash_view, distance_tolerance, min_similarity);
+            },
+            py::arg("hash"), py::arg("distance_tolerance"), py::arg("min_similarity"),
+            "Get the index and similarity of every hash with at least the min provided similarity");
 
     m.def("matchHashBytes", &hvdaccelerators::matchHashBytes, "Calculate the similarity between two VPDQ hashes (raw bytes).");
     m.def("matchHash", &hvdaccelerators::matchHashVpdqHash, "Calculate the similarity between two VPDQ hashes.");

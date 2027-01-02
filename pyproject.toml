@@ -30,7 +30,7 @@ exclude = [
 ]
 
 [tool.scikit-build]
-cmake.build-type = "RelWithDebInfo" # HUGE performance boost vs Debug, as expected
+cmake.build-type = "Release" # Note: RelWithDebInfo is slower on Windows because CMake limits inlining for it (I tested this).
 sdist.reproducible = true
 sdist.exclude = ["tests", ".devcontainer", ".github", ".vscode", "docs"] # Exclude directories to reduce sdist size
 
@@ -60,7 +60,7 @@ dependencies = [
 ]
 
 [tool.hatch.envs.test.scripts]
-all = "python -m pytest tests/test_smoketest.py tests/test_pdq.py --verbose {args}"
+all = "python -m pytest tests/test_smoketest.py tests/test_pdq.py tests/test_search.py --verbose {args}"
 
 # Format environment
 
